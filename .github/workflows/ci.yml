@@ -28,3 +28,16 @@ jobs:
       - name: End-to-end tests
         timeout-minutes: 1
         run: zsh tests/e2e.test.zsh
+
+  status-check:
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [[ "$FAILED" == "true" ]]; then
+            echo "Checks failed"
+            exit 1
+          fi
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
