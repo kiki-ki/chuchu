@@ -104,14 +104,21 @@ assert_eq 'works under unusual user shell options' 'api-7f9c prod-bastion #12234
   .chuchu_color abc-0; print -rn -- "$REPLY"
 )"
 
-assert_eq 'a relative source adds an absolute fpath entry' ${plugin:h} "$(
-  cd ${plugin:h}/tests; zsh -f -c 'source ../chuchu.plugin.zsh; print -r -- $fpath[-1]'
-)"
+in_shell() { env -u FPATH zsh -f -c "$1" 2>&1 }
+
+assert_eq 'a relative source adds an absolute fpath entry' ${plugin:h}/functions \
+  "$(in_shell "cd ${(q)plugin:h}/tests; source ../chuchu.plugin.zsh; print -r -- \$fpath[-1]")"
+local tmp=$(mktemp -d)
+trap 'rm -rf $tmp' EXIT
+ln -s $plugin $tmp/link.zsh
+assert_eq 'sourcing through a symlink finds the functions' ${plugin:h}/functions \
+  "$(in_shell "source ${(q)tmp}/link.zsh; print -r -- \$fpath[-1]")"
+assert_eq 'loads under err_return' '#122341' "$(in_shell "setopt err_return; source ${(q)plugin}; chuchu color abc-0")"
 
 chuchu_plugin_unload
 assert_eq 'unload removes preexec hook' 0 ${${preexec_functions[(Ie).chuchu_preexec]}:-0}
 assert_eq 'unload removes functions' '' "${(k)functions[(I)(.|_|)chuchu*]}"
-assert_eq 'unload removes the fpath entry' 0 ${fpath[(Ie)${plugin:h}]}
+assert_eq 'unload removes the fpath entry' 0 ${fpath[(Ie)${plugin:h}/functions]}
 
 (( failures )) && { print "\n$failures failure(s)"; exit 1 }
 print "\nall passed"

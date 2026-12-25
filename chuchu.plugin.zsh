@@ -15,7 +15,8 @@ typeset -gA CHUCHU_PARSERS
 : ${CHUCHU_PARSERS[ssh]:=.chuchu_parse_ssh}
 
 typeset -g _chuchu_tinted=0
-typeset -g _chuchu_dir=${${(%):-%x}:a:h}
+# Plugin managers that eval the file set ZERO
+typeset -g _chuchu_functions_dir=${${ZERO:-${(%):-%x}}:A:h}/functions
 
 # $1: subcommand (empty for none), $2: words allowed before it, $3: flags taking a value
 .chuchu_operand() {
@@ -169,16 +170,19 @@ chuchu_plugin_unload() {
   add-zsh-hook -d preexec .chuchu_preexec
   add-zsh-hook -d precmd .chuchu_precmd
   (( ${+functions[compdef]} )) && compdef -d chuchu
-  fpath=("${(@)fpath:#${(b)_chuchu_dir}}")
+  fpath=("${(@)fpath:#${(b)_chuchu_functions_dir}}")
   unfunction -m '.chuchu_*' _chuchu chuchu chuchu_plugin_unload
-  unset CHUCHU_VERSION CHUCHU_COLORS CHUCHU_PARSERS _chuchu_tinted _chuchu_dir
+  unset CHUCHU_VERSION CHUCHU_COLORS CHUCHU_PARSERS _chuchu_tinted _chuchu_functions_dir
 }
 
 () {
   emulate -L zsh
-  (( ${fpath[(Ie)$_chuchu_dir]} )) || fpath+=("$_chuchu_dir")
+  (( ${fpath[(Ie)$_chuchu_functions_dir]} )) || fpath+=("$_chuchu_functions_dir")
   # compinit finds _chuchu by itself unless it ran before this file
-  (( ${+functions[compdef]} )) && autoload -Uz _chuchu && compdef _chuchu chuchu
+  if (( ${+functions[compdef]} )); then
+    autoload -Uz _chuchu
+    compdef _chuchu chuchu
+  fi
 }
 
 autoload -Uz add-zsh-hook
