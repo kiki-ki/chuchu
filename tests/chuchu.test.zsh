@@ -104,9 +104,14 @@ assert_eq 'works under unusual user shell options' 'api-7f9c prod-bastion #12234
   .chuchu_color abc-0; print -rn -- "$REPLY"
 )"
 
+assert_eq 'a relative source adds an absolute fpath entry' ${plugin:h} "$(
+  cd ${plugin:h}/tests; zsh -f -c 'source ../chuchu.plugin.zsh; print -r -- $fpath[-1]'
+)"
+
 chuchu_plugin_unload
 assert_eq 'unload removes preexec hook' 0 ${${preexec_functions[(Ie).chuchu_preexec]}:-0}
-assert_eq 'unload removes functions' 0 ${+functions[chuchu]}
+assert_eq 'unload removes functions' '' "${(k)functions[(I)(.|_|)chuchu*]}"
+assert_eq 'unload removes the fpath entry' 0 ${fpath[(Ie)${plugin:h}]}
 
 (( failures )) && { print "\n$failures failure(s)"; exit 1 }
 print "\nall passed"

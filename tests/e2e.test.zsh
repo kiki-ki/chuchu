@@ -14,6 +14,8 @@ PS1='READY> '
 unset zle_bracketed_paste
 alias k=kubectl
 source $root/chuchu.plugin.zsh
+autoload -Uz compinit
+compinit -u -d $tmp/zcompdump
 EOF
 
 typeset -gi failures=0
@@ -63,6 +65,9 @@ expect 'tint is reset before the next prompt' '*'$'\e]111\a''*READY> *'
 
 run 'kubectl get pods'
 expect 'other subcommands are left alone' '*'$'\e]11;''*' not
+
+run $'chuchu vers\t'
+expect 'subcommands are completed' '*0.1.0*'
 
 if (( failures )); then
   print "\n$failures failure(s)"

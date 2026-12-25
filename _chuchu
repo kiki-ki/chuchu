@@ -1,0 +1,14 @@
+#compdef chuchu
+
+local -a commands=(
+  'preview:Show colors as the background'
+  'color:Print the color a name maps to'
+  'version:Show version'
+  'help:Show help'
+)
+
+if (( CURRENT == 2 )); then
+  _describe -t commands command commands
+elif [[ $words[2] == preview || ( $words[2] == color && $CURRENT == 3 ) ]]; then
+  _hosts
+fi
