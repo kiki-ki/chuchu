@@ -119,7 +119,7 @@ assert_eq 'aliases do not leak into the functions' '#122341' \
   "$(in_shell "alias print='echo aliased' local='echo aliased' typeset='echo aliased'
 source ${(q)plugin}
 chuchu color abc-0")"
-for opt in ignore_braces ignore_close_braces; do
+for opt in ignore_braces ignore_close_braces sh_glob; do
   assert_eq "loads under $opt and keeps the user options" "#122341 on on" \
     "$(in_shell "setopt $opt; source ${(q)plugin}; print \$(chuchu color abc-0) \$options[aliases] \$options[${opt//_}]")"
 done

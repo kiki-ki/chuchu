@@ -7,7 +7,8 @@ _chuchu_saved_opts=()
 [[ -o aliases ]] && _chuchu_saved_opts+=(aliases)
 [[ -o ignore_braces ]] && _chuchu_saved_opts+=(ignore_braces)
 [[ -o ignore_close_braces ]] && _chuchu_saved_opts+=(ignore_close_braces)
-'builtin' 'setopt' no_aliases no_ignore_braces no_ignore_close_braces
+[[ -o sh_glob ]] && _chuchu_saved_opts+=(sh_glob)
+'builtin' 'setopt' no_aliases no_ignore_braces no_ignore_close_braces no_sh_glob
 
 typeset -g CHUCHU_VERSION="0.1.0"
 
