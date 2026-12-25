@@ -29,6 +29,7 @@ assert_target 'kubectl exec -it api-7f9c -- sh' api-7f9c
 assert_target 'kubectl -n prod exec -it -c app api-7f9c -- sh' api-7f9c
 assert_target 'kubectl exec --namespace=prod pod/api-7f9c -- ls' api-7f9c
 assert_target 'kubectl exec -itn prod api-7f9c -- sh' api-7f9c
+assert_target 'kubectl exec -ndev api-7f9c -- sh' api-7f9c
 assert_target 'kubectl get pods' ''
 assert_target 'kubectl run x --image=busybox -- exec' ''
 assert_target 'kubectl exec -f pod.yaml -- sh' ''
@@ -47,7 +48,13 @@ assert_target 'docker ps' ''
 assert_target 'ssh prod-bastion' prod-bastion
 assert_target 'ssh -i ~/.ssh/id -p 2222 deploy@prod-bastion' prod-bastion
 assert_target 'ssh -vp 2222 prod-bastion uptime' prod-bastion
+assert_target 'ssh -lbob -p2222 prod-bastion' prod-bastion
+assert_target 'ssh -i/keys/me prod-bastion' prod-bastion
 assert_target 'ssh ssh://deploy@prod-bastion:2222' prod-bastion
+assert_target 'ssh ssh://prod-bastion/' prod-bastion
+assert_target 'ssh deploy@corp@prod-bastion' prod-bastion
+assert_target 'ssh deploy@2001:db8::1' 2001:db8::1
+assert_target 'ssh ssh://deploy@[2001:db8::1]:2222' 2001:db8::1
 assert_target 'ssh -o StrictHostKeyChecking=no prod-bastion' prod-bastion
 
 assert_target 'FOO=1 command kubectl exec api-7f9c -- sh' api-7f9c

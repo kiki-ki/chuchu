@@ -19,7 +19,7 @@ typeset -g _chuchu_tinted=0
 # $1: subcommand (empty for none), $2: words allowed before it, $3: flags taking a value
 .chuchu_operand() {
   emulate -L zsh
-  local sub=$1 lead=$2 value_flags=$3 arg skip=0
+  local sub=$1 lead=$2 value_flags=$3 arg skip=0 i
   shift 3
   REPLY=
   for arg in "$@"; do
@@ -29,9 +29,14 @@ typeset -g _chuchu_tinted=0
     fi
     case $arg in
       --) return ;;
+      --*) [[ $arg == ${~value_flags} ]] && skip=1 ;;
       -*)
-        # A short-flag cluster like `-vp 22` takes a value when its last letter does
-        [[ $arg == ${~value_flags} || ( $arg == -[^-]* && -${arg[-1]} == ${~value_flags} ) ]] && skip=1
+        # The first letter taking a value takes the rest of the word (`-p22`), or the next word if last (`-vp 22`)
+        for (( i = 2; i <= $#arg; i++ )); do
+          [[ -${arg[i]} == ${~value_flags} ]] || continue
+          (( i == $#arg )) && skip=1
+          break
+        done
         ;;
       *)
         if [[ -z $sub ]]; then
@@ -58,7 +63,9 @@ typeset -g _chuchu_tinted=0
 
 .chuchu_parse_ssh() {
   .chuchu_operand '' '' '-[BbcDEeFIiJLlmOoPpQRSWw]' "$@"
-  REPLY=${${${REPLY#ssh://}#*@}%:*}
+  # Only the URL form carries a port; elsewhere a colon is part of an IPv6 address
+  [[ $REPLY == ssh://* ]] && REPLY=${${${REPLY#ssh://}%%/*}%:<->}
+  REPLY=${${${REPLY##*@}#\[}%\]}
 }
 
 .chuchu_color() {
@@ -128,8 +135,7 @@ chuchu() {
         while true; do
           printf '\e]11;%s\a' ${colors[i]}
           print -P "%B[$i/${#colors}] ${labels[i]//\%/%%}%b  %F{red}red%f %F{green}green%f %F{yellow}yellow%f %F{blue}blue%f %F{magenta}magenta%f %F{cyan}cyan%f"
-          read -rs -k1 key
-          [[ $key == q ]] && break
+          read -rs -k1 key && [[ $key != q ]] || break
           (( i = i % ${#colors} + 1 ))
         done
       } always {
