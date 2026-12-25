@@ -58,6 +58,7 @@ expect() {
 }
 
 local color=$(zsh -f -c "source $root/chuchu.plugin.zsh; chuchu color api-7f9c")
+local version=$(zsh -f -c "source $root/chuchu.plugin.zsh; chuchu version")
 
 run 'k exec -it api-7f9c -- sh'
 expect 'alias is expanded and the pane is tinted' '*'$'\e]11;'$color$'\a''*'
@@ -67,7 +68,7 @@ run 'kubectl get pods'
 expect 'other subcommands are left alone' '*'$'\e]11;''*' not
 
 run $'chuchu vers\t'
-expect 'subcommands are completed' '*0.1.0*'
+expect 'subcommands are completed' "*$version*"
 
 if (( failures )); then
   print "\n$failures failure(s)"

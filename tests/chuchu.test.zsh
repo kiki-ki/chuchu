@@ -126,6 +126,13 @@ done
 assert_eq 'keeps aliases off when the user turned them off' off \
   "$(in_shell "setopt no_aliases; source ${(q)plugin}; print \$options[aliases]")"
 
+assert_eq 'completion is registered after compinit and removed on unload' '_chuchu 0' \
+  "$(in_shell "autoload -Uz compinit; compinit -u -D
+source ${(q)plugin}
+print -rn -- \"\$_comps[chuchu] \"
+chuchu_plugin_unload
+print -r -- \${+_comps[chuchu]}")"
+
 chuchu_plugin_unload
 assert_eq 'unload removes preexec hook' 0 ${${preexec_functions[(Ie).chuchu_preexec]}:-0}
 assert_eq 'unload removes functions' '' "${(k)functions[(I)(.|_|)chuchu*]}"
