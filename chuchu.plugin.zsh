@@ -84,11 +84,6 @@ typeset -g _chuchu_dir=${${(%):-%x}:a:h}
 
 .chuchu_target() {
   emulate -L zsh
-  REPLY=
-  # Runs before every command, so skip the costly split when no known command appears
-  local names="(${(j:|:)${(@bk)CHUCHU_PARSERS}})"
-  [[ $1 == *${~names}* ]] || return
-
   local -a words=(${(z)1})
   local end=${words[(i)(\;|\||\|\||&&|&|\|&)]}
   words=("${(@Q)words[1,end-1]}")
@@ -96,6 +91,7 @@ typeset -g _chuchu_dir=${${(%):-%x}:a:h}
     shift words
   done
 
+  REPLY=
   local parser=${CHUCHU_PARSERS[${words[1]:t}]}
   [[ -n $parser ]] && $parser "${(@)words[2,-1]}"
 }
