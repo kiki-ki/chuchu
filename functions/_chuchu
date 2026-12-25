@@ -1,6 +1,6 @@
 #compdef chuchu
 
-local -a commands=(
+local -a subcommands=(
   'preview:Show colors as the background'
   'color:Print the color a name maps to'
   'version:Show version'
@@ -8,7 +8,7 @@ local -a commands=(
 )
 
 if (( CURRENT == 2 )); then
-  _describe -t commands command commands
+  _describe -t commands command subcommands
 elif [[ $words[2] == preview || ( $words[2] == color && $CURRENT == 3 ) ]]; then
   _hosts
 fi
