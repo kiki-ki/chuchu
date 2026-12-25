@@ -1,6 +1,14 @@
 #!/usr/bin/env zsh
 # 💧 Chuchu - tint the terminal background by where you are.
 
+# Aliases and these options change how the functions below are parsed; quoting stops alias expansion
+'builtin' 'typeset' '-ga' _chuchu_saved_opts
+_chuchu_saved_opts=()
+[[ -o aliases ]] && _chuchu_saved_opts+=(aliases)
+[[ -o ignore_braces ]] && _chuchu_saved_opts+=(ignore_braces)
+[[ -o ignore_close_braces ]] && _chuchu_saved_opts+=(ignore_close_braces)
+'builtin' 'setopt' no_aliases no_ignore_braces no_ignore_close_braces
+
 typeset -g CHUCHU_VERSION="0.1.0"
 
 # OKLCH L=0.26 C=0.06, hues 30° apart: equal lightness keeps text equally readable
@@ -188,3 +196,6 @@ chuchu_plugin_unload() {
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec .chuchu_preexec
 add-zsh-hook precmd .chuchu_precmd
+
+(( ${#_chuchu_saved_opts[@]} )) && setopt "${_chuchu_saved_opts[@]}"
+unset _chuchu_saved_opts

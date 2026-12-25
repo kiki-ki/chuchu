@@ -115,6 +115,17 @@ assert_eq 'sourcing through a symlink finds the functions' ${plugin:h}/functions
   "$(in_shell "source ${(q)tmp}/link.zsh; print -r -- \$fpath[-1]")"
 assert_eq 'loads under err_return' '#122341' "$(in_shell "setopt err_return; source ${(q)plugin}; chuchu color abc-0")"
 
+assert_eq 'aliases do not leak into the functions' '#122341' \
+  "$(in_shell "alias print='echo aliased' local='echo aliased' typeset='echo aliased'
+source ${(q)plugin}
+chuchu color abc-0")"
+for opt in ignore_braces ignore_close_braces; do
+  assert_eq "loads under $opt and keeps the user options" "#122341 on on" \
+    "$(in_shell "setopt $opt; source ${(q)plugin}; print \$(chuchu color abc-0) \$options[aliases] \$options[${opt//_}]")"
+done
+assert_eq 'keeps aliases off when the user turned them off' off \
+  "$(in_shell "setopt no_aliases; source ${(q)plugin}; print \$options[aliases]")"
+
 chuchu_plugin_unload
 assert_eq 'unload removes preexec hook' 0 ${${preexec_functions[(Ie).chuchu_preexec]}:-0}
 assert_eq 'unload removes functions' '' "${(k)functions[(I)(.|_|)chuchu*]}"
