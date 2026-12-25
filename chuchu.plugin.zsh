@@ -41,7 +41,6 @@ typeset -g _chuchu_functions_dir=${${ZERO:-${(%):-%x}}:A:h}/functions
       --) return ;;
       --*) [[ $arg == ${~value_flags} ]] && skip=1 ;;
       -*)
-        # The first letter taking a value takes the rest of the word (`-p22`), or the next word if last (`-vp 22`)
         for (( i = 2; i <= $#arg; i++ )); do
           [[ -${arg[i]} == ${~value_flags} ]] || continue
           (( i == $#arg )) && skip=1
