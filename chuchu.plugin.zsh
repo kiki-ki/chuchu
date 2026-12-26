@@ -1,6 +1,15 @@
 #!/usr/bin/env zsh
 # 💧 Chuchu - tint the terminal background by where you are.
 
+# Aliases and these options change how the functions below are parsed; quoting stops alias expansion
+'builtin' 'typeset' '-ga' _chuchu_saved_opts
+_chuchu_saved_opts=()
+[[ -o aliases ]] && _chuchu_saved_opts+=(aliases)
+[[ -o ignore_braces ]] && _chuchu_saved_opts+=(ignore_braces)
+[[ -o ignore_close_braces ]] && _chuchu_saved_opts+=(ignore_close_braces)
+[[ -o sh_glob ]] && _chuchu_saved_opts+=(sh_glob)
+'builtin' 'setopt' no_aliases no_ignore_braces no_ignore_close_braces no_sh_glob
+
 typeset -g CHUCHU_VERSION="0.1.0"
 
 # OKLCH L=0.26 C=0.06, hues 30° apart: equal lightness keeps text equally readable
@@ -15,11 +24,13 @@ typeset -gA CHUCHU_PARSERS
 : ${CHUCHU_PARSERS[ssh]:=.chuchu_parse_ssh}
 
 typeset -g _chuchu_tinted=0
+# Plugin managers that eval the file set ZERO
+typeset -g _chuchu_functions_dir=${${ZERO:-${(%):-%x}}:A:h}/functions
 
 # $1: subcommand (empty for none), $2: words allowed before it, $3: flags taking a value
 .chuchu_operand() {
   emulate -L zsh
-  local sub=$1 lead=$2 value_flags=$3 arg skip=0
+  local sub=$1 lead=$2 value_flags=$3 arg skip=0 i
   shift 3
   REPLY=
   for arg in "$@"; do
@@ -29,9 +40,13 @@ typeset -g _chuchu_tinted=0
     fi
     case $arg in
       --) return ;;
+      --*) [[ $arg == ${~value_flags} ]] && skip=1 ;;
       -*)
-        # A short-flag cluster like `-vp 22` takes a value when its last letter does
-        [[ $arg == ${~value_flags} || ( $arg == -[^-]* && -${arg[-1]} == ${~value_flags} ) ]] && skip=1
+        for (( i = 2; i <= $#arg; i++ )); do
+          [[ -${arg[i]} == ${~value_flags} ]] || continue
+          (( i == $#arg )) && skip=1
+          break
+        done
         ;;
       *)
         if [[ -z $sub ]]; then
@@ -58,7 +73,9 @@ typeset -g _chuchu_tinted=0
 
 .chuchu_parse_ssh() {
   .chuchu_operand '' '' '-[BbcDEeFIiJLlmOoPpQRSWw]' "$@"
-  REPLY=${${${REPLY#ssh://}#*@}%:*}
+  # Only the URL form carries a port; elsewhere a colon is part of an IPv6 address
+  [[ $REPLY == ssh://* ]] && REPLY=${${${REPLY#ssh://}%%/*}%:<->}
+  REPLY=${${${REPLY##*@}#\[}%\]}
 }
 
 .chuchu_color() {
@@ -128,8 +145,7 @@ chuchu() {
         while true; do
           printf '\e]11;%s\a' ${colors[i]}
           print -P "%B[$i/${#colors}] ${labels[i]//\%/%%}%b  %F{red}red%f %F{green}green%f %F{yellow}yellow%f %F{blue}blue%f %F{magenta}magenta%f %F{cyan}cyan%f"
-          read -rs -k1 key
-          [[ $key == q ]] && break
+          read -rs -k1 key && [[ $key != q ]] || break
           (( i = i % ${#colors} + 1 ))
         done
       } always {
@@ -161,11 +177,25 @@ chuchu_plugin_unload() {
   .chuchu_precmd
   add-zsh-hook -d preexec .chuchu_preexec
   add-zsh-hook -d precmd .chuchu_precmd
-  unfunction .chuchu_operand .chuchu_target .chuchu_parse_kubectl .chuchu_parse_docker .chuchu_parse_ssh \
-    .chuchu_color .chuchu_preexec .chuchu_precmd chuchu chuchu_plugin_unload
-  unset CHUCHU_VERSION CHUCHU_COLORS CHUCHU_PARSERS _chuchu_tinted
+  (( ${+functions[compdef]} )) && compdef -d chuchu
+  fpath=("${(@)fpath:#${(b)_chuchu_functions_dir}}")
+  unfunction -m '.chuchu_*' _chuchu chuchu chuchu_plugin_unload
+  unset CHUCHU_VERSION CHUCHU_COLORS CHUCHU_PARSERS _chuchu_tinted _chuchu_functions_dir
+}
+
+() {
+  emulate -L zsh
+  (( ${fpath[(Ie)$_chuchu_functions_dir]} )) || fpath+=("$_chuchu_functions_dir")
+  # compinit finds _chuchu by itself unless it ran before this file
+  if (( ${+functions[compdef]} )); then
+    autoload -Uz _chuchu
+    compdef _chuchu chuchu
+  fi
 }
 
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec .chuchu_preexec
 add-zsh-hook precmd .chuchu_precmd
+
+(( ${#_chuchu_saved_opts[@]} )) && setopt "${_chuchu_saved_opts[@]}"
+unset _chuchu_saved_opts

@@ -29,6 +29,7 @@ assert_target 'kubectl exec -it api-7f9c -- sh' api-7f9c
 assert_target 'kubectl -n prod exec -it -c app api-7f9c -- sh' api-7f9c
 assert_target 'kubectl exec --namespace=prod pod/api-7f9c -- ls' api-7f9c
 assert_target 'kubectl exec -itn prod api-7f9c -- sh' api-7f9c
+assert_target 'kubectl exec -ndev api-7f9c -- sh' api-7f9c
 assert_target 'kubectl get pods' ''
 assert_target 'kubectl run x --image=busybox -- exec' ''
 assert_target 'kubectl exec -f pod.yaml -- sh' ''
@@ -47,7 +48,13 @@ assert_target 'docker ps' ''
 assert_target 'ssh prod-bastion' prod-bastion
 assert_target 'ssh -i ~/.ssh/id -p 2222 deploy@prod-bastion' prod-bastion
 assert_target 'ssh -vp 2222 prod-bastion uptime' prod-bastion
+assert_target 'ssh -lbob -p2222 prod-bastion' prod-bastion
+assert_target 'ssh -i/keys/me prod-bastion' prod-bastion
 assert_target 'ssh ssh://deploy@prod-bastion:2222' prod-bastion
+assert_target 'ssh ssh://prod-bastion/' prod-bastion
+assert_target 'ssh deploy@corp@prod-bastion' prod-bastion
+assert_target 'ssh deploy@2001:db8::1' 2001:db8::1
+assert_target 'ssh ssh://deploy@[2001:db8::1]:2222' 2001:db8::1
 assert_target 'ssh -o StrictHostKeyChecking=no prod-bastion' prod-bastion
 
 assert_target 'FOO=1 command kubectl exec api-7f9c -- sh' api-7f9c
@@ -97,9 +104,39 @@ assert_eq 'works under unusual user shell options' 'api-7f9c prod-bastion #12234
   .chuchu_color abc-0; print -rn -- "$REPLY"
 )"
 
+in_shell() { env -u FPATH zsh -f -c "$1" 2>&1 }
+
+assert_eq 'a relative source adds an absolute fpath entry' ${plugin:h}/functions \
+  "$(in_shell "cd ${(q)plugin:h}/tests; source ../chuchu.plugin.zsh; print -r -- \$fpath[-1]")"
+local tmp=$(mktemp -d)
+trap 'rm -rf $tmp' EXIT
+ln -s $plugin $tmp/link.zsh
+assert_eq 'sourcing through a symlink finds the functions' ${plugin:h}/functions \
+  "$(in_shell "source ${(q)tmp}/link.zsh; print -r -- \$fpath[-1]")"
+assert_eq 'loads under err_return' '#122341' "$(in_shell "setopt err_return; source ${(q)plugin}; chuchu color abc-0")"
+
+assert_eq 'aliases do not leak into the functions' '#122341' \
+  "$(in_shell "alias print='echo aliased' local='echo aliased' typeset='echo aliased'
+source ${(q)plugin}
+chuchu color abc-0")"
+for opt in ignore_braces ignore_close_braces sh_glob; do
+  assert_eq "loads under $opt and keeps the user options" "#122341 on on" \
+    "$(in_shell "setopt $opt; source ${(q)plugin}; print \$(chuchu color abc-0) \$options[aliases] \$options[${opt//_}]")"
+done
+assert_eq 'keeps aliases off when the user turned them off' off \
+  "$(in_shell "setopt no_aliases; source ${(q)plugin}; print \$options[aliases]")"
+
+assert_eq 'completion is registered after compinit and removed on unload' '_chuchu 0' \
+  "$(in_shell "autoload -Uz compinit; compinit -u -D
+source ${(q)plugin}
+print -rn -- \"\$_comps[chuchu] \"
+chuchu_plugin_unload
+print -r -- \${+_comps[chuchu]}")"
+
 chuchu_plugin_unload
 assert_eq 'unload removes preexec hook' 0 ${${preexec_functions[(Ie).chuchu_preexec]}:-0}
-assert_eq 'unload removes functions' 0 ${+functions[chuchu]}
+assert_eq 'unload removes functions' '' "${(k)functions[(I)(.|_|)chuchu*]}"
+assert_eq 'unload removes the fpath entry' 0 ${fpath[(Ie)${plugin:h}/functions]}
 
 (( failures )) && { print "\n$failures failure(s)"; exit 1 }
 print "\nall passed"

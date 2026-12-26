@@ -14,6 +14,8 @@ PS1='READY> '
 unset zle_bracketed_paste
 alias k=kubectl
 source $root/chuchu.plugin.zsh
+autoload -Uz compinit
+compinit -u -d $tmp/zcompdump
 EOF
 
 typeset -gi failures=0
@@ -56,6 +58,7 @@ expect() {
 }
 
 local color=$(zsh -f -c "source $root/chuchu.plugin.zsh; chuchu color api-7f9c")
+local version=$(zsh -f -c "source $root/chuchu.plugin.zsh; chuchu version")
 
 run 'k exec -it api-7f9c -- sh'
 expect 'alias is expanded and the pane is tinted' '*'$'\e]11;'$color$'\a''*'
@@ -63,6 +66,9 @@ expect 'tint is reset before the next prompt' '*'$'\e]111\a''*READY> *'
 
 run 'kubectl get pods'
 expect 'other subcommands are left alone' '*'$'\e]11;''*' not
+
+run $'chuchu vers\t'
+expect 'subcommands are completed' "*$version*"
 
 if (( failures )); then
   print "\n$failures failure(s)"

@@ -46,6 +46,8 @@ There is nothing to run: once loaded, it works on its own.
 - `chuchu version` - Show version
 - `chuchu help` - Show help
 
+Subcommands complete with Tab once `compinit` has run.
+
 To try it without touching your `~/.zshrc`, run `zsh try.zsh` in this repository.
 
 ## Configuration
